@@ -87,12 +87,28 @@ window.PMApp.registerFeature('meeting_summary', {
 | `LLM_MODEL` | 默认模型 | `gpt-6.3-astra` |
 | `PORT` | 服务端口（Render 自动提供） | 5000 |
 
-## 后续部署到 Render
+## 部署到 Render（免费 plan）
 
-仓库根目录就是项目根目录，无需设置 Root Directory。
+仓库根目录就是项目根目录，无需设置 Root Directory。`.python-version` 固定为 3.13.17，与本地一致。
 
-- New → Web Service，关联仓库 `pm-agent-site`
+**方式一（推荐）：Blueprint**
+
+1. Render Dashboard → New → Blueprint → 选择仓库 `LuHaot1an/pm-agent-site`
+2. Render 读取根目录的 `render.yaml`，提示填写 `PP_API_KEY`（`sync: false` 的变量不会存进 Git）
+3. 点 Apply，等待构建日志出现 `Your service is live`
+
+**方式二：手动 Web Service**
+
+- New → Web Service，关联仓库 `LuHaot1an/pm-agent-site`
+- Region：Singapore；Instance Type：Free
 - Build Command：`pip install -r requirements.txt`
-- Start Command：`gunicorn app:app --bind 0.0.0.0:$PORT`
+- Start Command：`gunicorn app:app --bind 0.0.0.0:$PORT --timeout 120`
 - Environment 里添加 `PP_API_KEY`（不要写进代码）
-- 也可以直接用仓库里的 `render.yaml`：New → Blueprint，选择仓库即可自动创建服务
+- Health Check Path：`/api/health`
+
+**免费 plan 注意**
+
+- 15 分钟无访问会自动休眠，下次打开约需 1 分钟冷启动
+- 每月 750 实例小时；磁盘为临时文件系统，重启/重新部署会清空（本项目不存文件，不受影响）
+- `LLM_BASE_URL` 指向的公网 IP 会随仓库公开，如有顾虑可改为在 Render 后台配置
+- 模型接口单次响应可能超过 30 秒，因此 gunicorn 超时已设为 120 秒
