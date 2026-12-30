@@ -89,7 +89,10 @@ window.PMApp.registerFeature('meeting_summary', {
 
 ## 后续部署到 Render
 
-- 新建 Web Service，关联仓库，Root Directory 填 `pm_agent_site`
+仓库根目录就是项目根目录，无需设置 Root Directory。
+
+- New → Web Service，关联仓库 `pm-agent-site`
 - Build Command：`pip install -r requirements.txt`
-- Start Command：`gunicorn app:app --bind 0.0.0.0:$PORT`（Procfile 已写好，通常自动识别）
-- Environment 里配置 `PP_API_KEY`（不要写进代码）
+- Start Command：`gunicorn app:app --bind 0.0.0.0:$PORT`
+- Environment 里添加 `PP_API_KEY`（不要写进代码）
+- 也可以直接用仓库里的 `render.yaml`：New → Blueprint，选择仓库即可自动创建服务
