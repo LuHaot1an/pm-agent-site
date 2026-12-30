@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PM 工作台 · AI Agent</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">PM</div>
+        <div>
+          <div class="brand-title">项目经理工作台</div>
+          <div class="brand-sub">模块化 AI Agent</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <div class="nav-label">功能模块</div>
+        {% for f in features %}
+        <button class="nav-item" data-feature="{{ f.id }}">
+          <span class="nav-dot"></span>
+          <span class="nav-text">{{ f.name }}</span>
+        </button>
+        {% endfor %}
+      </nav>
+
+      <div class="sidebar-foot">
+        {% if api_key_ready %}
+        <div class="status ok"><span class="pulse"></span>模型服务已就绪</div>
+        {% else %}
+        <div class="status warn"><span class="pulse"></span>未检测到 PP_API_KEY</div>
+        {% endif %}
+        <div class="hint">模型：{{ default_model }}</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">工作台</h1>
+          <p id="page-desc" class="page-desc"></p>
+        </div>
+        <div class="topbar-meta">
+          <label class="model-picker" title="切换调用的模型">
+            <span>模型</span>
+            <select id="global-model">
+              {% for m in models %}
+              <option value="{{ m.id }}" {% if m.id == default_model %}selected{% endif %}>{{ m.label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <section id="workspace" class="workspace"></section>
+    </main>
+  </div>
+
+  <script>
+    window.PM_CONTEXT = {
+      models: {{ models | tojson }},
+      defaultModel: {{ default_model | tojson }},
+      features: {{ features | tojson }},
+      apiKeyReady: {{ api_key_ready | tojson }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% for f in features %}
+  <script src="{{ url_for('static', filename=f.script) }}"></script>
+  {% endfor %}
+  <script>window.PMApp.start();</script>
+</body>
+</html>

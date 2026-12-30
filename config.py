@@ -1,0 +1,43 @@
+"""全局配置。所有可变项优先从环境变量读取，方便本地和 Render 共用一套代码。"""
+
+import os
+
+
+def _load_dotenv():
+    """可选：如果装了 python-dotenv 且目录下有 .env，就自动加载。"""
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+
+
+_load_dotenv()
+
+# ---------- 大模型服务（沿用 chat.py 的 PP_API_KEY）----------
+API_KEY = os.environ.get("PM_AGENT_API_KEY") or os.environ.get("PP_API_KEY") or ""
+BASE_URL = os.environ.get("LLM_BASE_URL", "http://115.29.172.185:23411/v1")
+
+# ---------- 可用模型 ----------
+# 默认自带 gpt-6.3-astra；想加模型可以设置环境变量 LLM_MODELS=模型1,模型2
+DEFAULT_MODELS = [
+    {"id": "gpt-6.3-astra", "label": "GPT-6.3 Astra", "note": "默认模型"},
+]
+
+
+def get_models():
+    extra = [m.strip() for m in os.environ.get("LLM_MODELS", "").split(",") if m.strip()]
+    seen = set()
+    models = []
+    for m in DEFAULT_MODELS + [{"id": x, "label": x, "note": "自定义"} for x in extra]:
+        if m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        models.append(m)
+    return models
+
+
+DEFAULT_MODEL = os.environ.get("LLM_MODEL", "gpt-6.3-astra")
+
+# 单次请求超时（秒）
+REQUEST_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "90"))
