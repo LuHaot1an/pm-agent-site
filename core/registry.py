@@ -8,20 +8,27 @@
 """
 
 import importlib
-import pkgutil
 import traceback
 
 import features
 
 
 def discover_features(app) -> list:
+    """逐个 import features 下的模块包。
+
+    不用 pkgutil.iter_modules：打包成 exe 后 features 在临时解压目录里没有真实文件，
+    iter_modules 会找不到任何模块。
+    """
     metas = []
-    for info in pkgutil.iter_modules(features.__path__):
-        if info.name.startswith("_"):
+    for name in sorted(dir(features)):
+        if name.startswith("_"):
             continue
+        info = getattr(features, name)
+        if not getattr(info, "__file__", None) or not hasattr(info, "__path__"):
+            continue  # 只处理子包
 
         try:
-            module = importlib.import_module(f"features.{info.name}")
+            module = importlib.import_module(f"features.{name}")
             meta = getattr(module, "FEATURE", None)
             bp = getattr(module, "bp", None)
             if not meta or bp is None:
@@ -33,8 +40,8 @@ def discover_features(app) -> list:
         except Exception as exc:  # 单个模块出错不阻塞启动
             traceback.print_exc()
             metas.append({
-                "id": info.name,
-                "name": info.name,
+                "id": name,
+                "name": name,
                 "description": f"模块加载失败：{exc}",
                 "order": 999,
                 "script": "",

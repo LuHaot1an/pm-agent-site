@@ -30,12 +30,21 @@
     features[id] = impl;
   }
 
-  function showFeature(id) {
+  function parseHash() {
+    // 支持 #feature 或 #feature/param，例如 #projects/abc123
+    const raw = location.hash.replace(/^#\/?/, '');
+    const [id, ...rest] = raw.split('/');
+    return { id: id || '', param: rest.join('/') || '' };
+  }
+
+  function showFeature(id, param) {
     const meta = (window.PM_CONTEXT.features || []).find(f => f.id === id);
     const workspace = document.getElementById('workspace');
     if (!meta) return;
+    if (param === undefined) param = parseHash().param;
 
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.feature === id));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.feature === id && !param));
+    document.querySelectorAll('.nav-project-item').forEach(n => n.classList.toggle('active', id === 'projects' && n.dataset.project === param));
     document.getElementById('page-title').textContent = meta.name;
     document.getElementById('page-desc').textContent = meta.description || '';
     workspace.innerHTML = '';
@@ -46,30 +55,39 @@
       return;
     }
     try {
-      impl.mount(workspace, { el, getModel });
+      impl.mount(workspace, { el, getModel, param, navigate });
     } catch (err) {
       console.error(err);
       workspace.appendChild(el('div', { class: 'card result-empty' }, '模块加载出错：' + err.message));
     }
   }
 
+  /** 跳到某个模块：navigate('projects/abc123')，param 可省略 */
+  function navigate(target) {
+    location.hash = target;
+  }
+
   function start() {
+    // 只显示实际注册成功的模块入口（例如 projects 模块加载失败时隐藏「全部项目」）
+    document.querySelectorAll('.nav-item[data-feature]').forEach(n => {
+      n.hidden = !features[n.dataset.feature];
+    });
     document.querySelectorAll('.nav-item').forEach(n => {
       n.addEventListener('click', () => {
-        location.hash = n.dataset.feature;
-        showFeature(n.dataset.feature);
+        if (location.hash !== '#' + n.dataset.feature) location.hash = n.dataset.feature;
+        showFeature(n.dataset.feature, '');
       });
     });
 
+    const route = parseHash();
     const firstId = (window.PM_CONTEXT.features || [])[0]?.id;
-    const hashId = location.hash.replace('#', '');
-    showFeature(hashId && features[hashId] ? hashId : firstId);
+    showFeature(route.id && features[route.id] ? route.id : firstId, route.param);
 
     window.addEventListener('hashchange', () => {
-      const id = location.hash.replace('#', '');
-      if (features[id]) showFeature(id);
+      const r = parseHash();
+      if (features[r.id]) showFeature(r.id, r.param);
     });
   }
 
-  window.PMApp = { start, registerFeature, showFeature, el, getModel };
+  window.PMApp = { start, registerFeature, showFeature, navigate, el, getModel };
 })();

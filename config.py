@@ -1,6 +1,23 @@
-"""全局配置。所有可变项优先从环境变量读取，方便本地和 Render 共用一套代码。"""
+"""全局配置。所有可变项优先从环境变量读取。"""
 
 import os
+import sys
+
+
+def is_frozen() -> bool:
+    """是否已打包成 exe（PyInstaller）。"""
+    return bool(getattr(sys, "frozen", False))
+
+
+def app_root() -> str:
+    """数据、.env 所在目录：开发时为项目目录，打包后为 exe 所在目录。"""
+    if is_frozen():
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+# 模板 / 静态文件所在目录：打包后资源被解压到 sys._MEIPASS
+RESOURCE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 
 
 def _load_dotenv():
@@ -9,6 +26,7 @@ def _load_dotenv():
         from dotenv import load_dotenv
     except ImportError:
         return
+    load_dotenv(os.path.join(app_root(), ".env"))
     load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 
@@ -38,6 +56,14 @@ def get_models():
 
 
 DEFAULT_MODEL = os.environ.get("LLM_MODEL", "gpt-6.3-astra")
+
+# ---------- 数据存储 ----------
+# 本地桌面版：项目数据存放在 data/ 下，长期保留。
+# 打包成 exe 后 data/ 与 exe 同目录，不会随程序退出丢失。
+DATA_DIR = os.environ.get("PM_DATA_DIR") or os.path.join(app_root(), "data")
+
+# 桌面窗口默认使用 5000 起的空闲端口
+DESKTOP_PORT = os.environ.get("DESKTOP_PORT", "5000")
 
 # 单次请求超时（秒）
 REQUEST_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "90"))

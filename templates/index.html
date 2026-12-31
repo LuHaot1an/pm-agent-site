@@ -18,8 +18,20 @@
       </div>
 
       <nav class="nav" id="nav">
-        <div class="nav-label">功能模块</div>
-        {% for f in features %}
+        {% set project_features = features | selectattr('kind', 'equalto', 'project') | list %}
+        {% set tool_features = features | rejectattr('kind', 'equalto', 'project') | list %}
+        <div class="nav-label nav-label-row">
+          <span>项目</span>
+          <button class="nav-plus" id="nav-new-project" type="button" title="新建项目">＋</button>
+        </div>
+        <button class="nav-item" data-feature="projects" hidden>
+          <span class="nav-dot"></span>
+          <span class="nav-text">全部项目</span>
+        </button>
+        <div class="nav-projects" id="nav-projects"></div>
+
+        <div class="nav-label" style="margin-top: 16px;">小工具</div>
+        {% for f in tool_features %}
         <button class="nav-item" data-feature="{{ f.id }}">
           <span class="nav-dot"></span>
           <span class="nav-text">{{ f.name }}</span>
@@ -59,6 +71,8 @@
     </main>
   </div>
 
+  <div id="modal-root"></div>
+
   <script>
     window.PM_CONTEXT = {
       models: {{ models | tojson }},
@@ -68,6 +82,7 @@
     };
   </script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/shared.js') }}"></script>
   {% for f in features %}
   <script src="{{ url_for('static', filename=f.script) }}"></script>
   {% endfor %}
